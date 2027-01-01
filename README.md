@@ -127,7 +127,7 @@ sh.moveChunk("ecommerce.orders", { orderId: 50000 }, "shard1RS");
 - [**Replica Sets Deep-Dive**](docs/mongodb/replica-sets.md)
 - [**Sharding Guide & Cheat Sheet**](docs/mongodb/sharding.md)
 - [**Troubleshooting & Error Resolutions**](docs/mongodb/troubleshooting.md)
-- [**Sharding Lab Architecture**](mongodb-sharding-lab/docs/architecture.md)
+- [**Sharding Lab Architecture**](mongodb/mongodb-sharding-lab/docs/architecture.md)
 
 ---
 
