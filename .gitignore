@@ -9,3 +9,6 @@ data/mongo-keyfile
 
 # Ignore macOS custom attributes
 .DS_Store
+
+# Environment variables
+PostgreSQL/PostgreSQL-replica-lab/.env

@@ -111,3 +111,81 @@ sh.moveChunk("ecommerce.orders", { orderId: 50000 }, "shard1RS")
 - [**Sharding Guide & Cheat Sheet**](docs/sharding.md)
 - [**Troubleshooting & Error Resolutions**](docs/troubleshooting.md)
 - [**Sharding Lab Architecture**](mongodb-sharding-lab/docs/architecture.md)
+
+---
+
+# 🐘 PostgreSQL Hands-On Engineering Labs
+
+A structured lab for learning and testing **PostgreSQL 18 Streaming Replication** (1 Primary + 2 Hot Standbys) using Docker.
+
+---
+
+## 📁 PostgreSQL Repository Structure
+
+```
+PostgreSQL/
+└── PostgreSQL-replica-lab/            # 3-Node Streaming Replication Lab
+    ├── docker-compose.yml             # 1 Primary (postgres1) + 2 Standbys (postgres2, postgres3)
+    ├── .env                           # Environment variables (ports, users, passwords)
+    ├── .env.example                   # Example environment template
+    ├── init/
+    │   └── 01-replication.sh          # Creates replication role & updates pg_hba.conf on primary
+    └── scripts/
+        ├── standby.sh                 # Runs pg_basebackup, configures standby, starts postgres via gosu
+        └── seed.sh                    # Seeds test rows on primary & verifies on both standbys
+```
+
+---
+
+## 🧠 Streaming Replication Mental Model
+
+```
+                 Application / Client
+                    /            \
+            (Writes/Reads)    (Read-Only)
+                  /                \
+                 v                  v
+            postgres1          postgres2 / postgres3
+            (Primary)          (Hot Standbys)
+            port 5432          ports 5433 / 5434
+                 |                  ^
+                 |   WAL Streaming  |
+                 +------------------+
+               (replicator + *_slot)
+```
+
+1. **Primary (`postgres1`):** Runs with `wal_level=replica`, `max_wal_senders=10`, `max_replication_slots=10`, and `wal_keep_size=256MB`. On first boot, `init/01-replication.sh` creates the `replicator` role and adds `scram-sha-256` replication access to `pg_hba.conf`.
+2. **Standbys (`postgres2`, `postgres3`):** Wait for `postgres1` to be healthy, run `pg_basebackup -R -C -S "${HOSTNAME}_slot"` when `$PGDATA/PG_VERSION` is absent, fix ownership on `/var/lib/postgresql`, and start PostgreSQL as the `postgres` user via `gosu`.
+3. **Replication Slots:** Each standby uses its own physical replication slot (`postgres2_slot`, `postgres3_slot`) so the primary retains WAL segments until standbys receive them.
+
+---
+
+## ⚡ PostgreSQL Fast-Start Cheat Sheet
+
+### 1. Start the Cluster
+```bash
+cd PostgreSQL/PostgreSQL-replica-lab
+cp .env.example .env   # if not already created
+docker compose up -d
+```
+
+### 2. Reset Volumes & Re-Initialize Cleanly
+```bash
+docker compose down -v && docker compose up -d
+```
+
+### 3. Check Replication Status on Primary
+```bash
+docker exec -it postgres1 psql -U postgres -c "SELECT client_addr, state, sync_state FROM pg_stat_replication;"
+```
+
+### 4. Seed Data & Verify Replication
+```bash
+./scripts/seed.sh
+```
+
+### 5. Verify Standby Read-Only Mode
+```bash
+docker exec -it postgres2 psql -U postgres -c "SELECT pg_is_in_recovery();"
+docker exec -it postgres3 psql -U postgres -c "SELECT pg_is_in_recovery();"
+```
