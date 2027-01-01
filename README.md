@@ -7,38 +7,51 @@ A structured, production-grade repository for learning, testing, and mastering *
 ## 📁 Repository Structure
 
 ```
-mongodb-labs/
+db-sharding/
 ├── README.md                          # Master Project Overview & Quick Reference
 │
 ├── docs/                              # Global Concepts & Architecture Theory
-│   ├── mongodb-basics.md              # Documents, BSON, Collections & Indexes
-│   ├── replica-sets.md                # HA, Oplog, Elections, Read/Write Concerns
-│   ├── sharding.md                    # Core Sharding Mechanics, Chunks & Cheat Sheet
-│   └── troubleshooting.md             # Common Setup Errors & Debugging Solutions
+│   └── mongodb/
+│       ├── mongodb-basics.md          # Documents, BSON, Collections & Indexes
+│       ├── replica-sets.md            # HA, Oplog, Elections, Read/Write Concerns
+│       ├── sharding.md                # Core Sharding Mechanics, Chunks & Cheat Sheet
+│       └── troubleshooting.md         # Common Setup Errors & Debugging Solutions
 │
-├── mongodb-replica-lab/               # Standalone 3-Node Replica Set Lab
-│   ├── docker-compose.yml             # 3-Node mongo cluster (mongo1, mongo2, mongo3)
-│   ├── README.md                      # Lab Guide & Failover Experiments
-│   ├── data/                          # Data directory
-│   └── scripts/
-│       ├── init-replica.js            # Replica set initialization script
-│       ├── test-failover.js           # Majority write & election verification script
-│       └── cleanup.sh                 # Environment reset script
+├── mongodb/
+│   ├── mongodb-replica-lab/           # Standalone 3-Node Replica Set Lab
+│   │   ├── docker-compose.yml         # 3-Node mongo cluster (mongo1, mongo2, mongo3)
+│   │   ├── README.md                  # Lab Guide & Failover Experiments
+│   │   ├── data/                      # Data directory
+│   │   └── scripts/
+│   │       ├── init-replica.js        # Replica set initialization script
+│   │       ├── test-failover.js       # Majority write & election verification script
+│   │       └── cleanup.sh             # Environment reset script
+│   │
+│   └── mongodb-sharding-lab/          # 8-Container Sharded Cluster Lab
+│       ├── docker-compose.yml         # 2 Shards (3 nodes each) + Config RS + Mongos
+│       ├── README.md                  # Sharding Lab Guide & Fast-Start Commands
+│       ├── data/                      # Data directory
+│       ├── docs/
+│       │   ├── architecture.md        # Topology & routing data flow
+│       │   ├── replication.md         # Replication within shards
+│       │   └── sharding.md            # Chunk splitting, migration & scatter-gather
+│       └── scripts/
+│           ├── init-config-server.js  # Config Server replica set initialization
+│           ├── init-shards.js         # Shard replica sets initialization
+│           ├── add-shards.js          # Add shards to cluster via mongos
+│           ├── enable-sharding.js     # Enable DB & collection sharding on orderId
+│           └── seed-data.js           # Bulk insert 100,000 order documents
 │
-└── mongodb-sharding-lab/              # 8-Container Sharded Cluster Lab
-    ├── docker-compose.yml             # 2 Shards (3 nodes each) + Config RS + Mongos
-    ├── README.md                      # Sharding Lab Guide & Fast-Start Commands
-    ├── data/                          # Data directory
-    ├── docs/
-    │   ├── architecture.md            # Topology & routing data flow
-    │   ├── replication.md             # Replication within shards
-    │   └── sharding.md                # Chunk splitting, migration & scatter-gather
-    └── scripts/
-        ├── init-config-server.js      # Config Server replica set initialization
-        ├── init-shards.js             # Shard replica sets initialization
-        ├── add-shards.js              # Add shards to cluster via mongos
-        ├── enable-sharding.js         # Enable DB & collection sharding on orderId
-        └── seed-data.js               # Bulk insert 100,000 order documents
+└── PostgreSQL/
+    └── PostgreSQL-replica-lab/        # 3-Node Streaming Replication Lab
+        ├── docker-compose.yml         # 1 Primary (postgres1) + 2 Standbys (postgres2, postgres3)
+        ├── .env                       # Environment variables (ports, users, passwords)
+        ├── .env.example               # Example environment template
+        ├── init/
+        │   └── 01-replication.sh      # Creates replication role & updates pg_hba.conf
+        └── scripts/
+            ├── standby.sh             # Runs pg_basebackup & starts standby via gosu
+            └── seed.sh                # Seeds test rows on primary & verifies on standbys
 ```
 
 ---
@@ -75,11 +88,13 @@ Keep this diagram in mind when reasoning about MongoDB distributed queries:
 ## ⚡ Fast-Start Cheat Sheet
 
 ### 1. Connect to Router
+
 ```bash
 docker exec -it mongos mongosh
 ```
 
 ### 2. Enable Sharding & Shard Collection
+
 ```javascript
 use ecommerce
 sh.enableSharding("ecommerce")
@@ -88,28 +103,30 @@ sh.shardCollection("ecommerce.orders", { orderId: 1 })
 ```
 
 ### 3. Check Distribution & Chunks
+
 ```javascript
-db.orders.getShardDistribution()
-sh.status()
+db.orders.getShardDistribution();
+sh.status();
 ```
 
 ### 4. Split & Move Chunks Manually
+
 ```javascript
 // Split chunk at orderId = 50000
-sh.splitAt("ecommerce.orders", { orderId: 50000 })
+sh.splitAt("ecommerce.orders", { orderId: 50000 });
 
 // Move upper half to shard1RS
-sh.moveChunk("ecommerce.orders", { orderId: 50000 }, "shard1RS")
+sh.moveChunk("ecommerce.orders", { orderId: 50000 }, "shard1RS");
 ```
 
 ---
 
 ## 📚 Documentation Index
 
-- [**MongoDB Basics**](docs/mongodb-basics.md)
-- [**Replica Sets Deep-Dive**](docs/replica-sets.md)
-- [**Sharding Guide & Cheat Sheet**](docs/sharding.md)
-- [**Troubleshooting & Error Resolutions**](docs/troubleshooting.md)
+- [**MongoDB Basics**](docs/mongodb/mongodb-basics.md)
+- [**Replica Sets Deep-Dive**](docs/mongodb/replica-sets.md)
+- [**Sharding Guide & Cheat Sheet**](docs/mongodb/sharding.md)
+- [**Troubleshooting & Error Resolutions**](docs/mongodb/troubleshooting.md)
 - [**Sharding Lab Architecture**](mongodb-sharding-lab/docs/architecture.md)
 
 ---
@@ -163,6 +180,7 @@ PostgreSQL/
 ## ⚡ PostgreSQL Fast-Start Cheat Sheet
 
 ### 1. Start the Cluster
+
 ```bash
 cd PostgreSQL/PostgreSQL-replica-lab
 cp .env.example .env   # if not already created
@@ -170,21 +188,25 @@ docker compose up -d
 ```
 
 ### 2. Reset Volumes & Re-Initialize Cleanly
+
 ```bash
 docker compose down -v && docker compose up -d
 ```
 
 ### 3. Check Replication Status on Primary
+
 ```bash
 docker exec -it postgres1 psql -U postgres -c "SELECT client_addr, state, sync_state FROM pg_stat_replication;"
 ```
 
 ### 4. Seed Data & Verify Replication
+
 ```bash
 ./scripts/seed.sh
 ```
 
 ### 5. Verify Standby Read-Only Mode
+
 ```bash
 docker exec -it postgres2 psql -U postgres -c "SELECT pg_is_in_recovery();"
 docker exec -it postgres3 psql -U postgres -c "SELECT pg_is_in_recovery();"
