@@ -171,9 +171,10 @@ PostgreSQL/
                (replicator + *_slot)
 ```
 
-1. **Primary (`postgres1`):** Runs with `wal_level=replica`, `max_wal_senders=10`, `max_replication_slots=10`, and `wal_keep_size=256MB`. On first boot, `init/01-replication.sh` creates the `replicator` role and adds `scram-sha-256` replication access to `pg_hba.conf`.
-2. **Standbys (`postgres2`, `postgres3`):** Wait for `postgres1` to be healthy, run `pg_basebackup -R -C -S "${HOSTNAME}_slot"` when `$PGDATA/PG_VERSION` is absent, fix ownership on `/var/lib/postgresql`, and start PostgreSQL as the `postgres` user via `gosu`.
-3. **Replication Slots:** Each standby uses its own physical replication slot (`postgres2_slot`, `postgres3_slot`) so the primary retains WAL segments until standbys receive them.
+1. **Primary (`postgres1`):** Runs with `wal_level=replica`, `max_wal_senders=10`, `max_replication_slots=10`, `wal_keep_size=256MB`, and `synchronous_standby_names=postgres2`. On first boot, `init/01-replication.sh` creates the `replicator` role and adds `scram-sha-256` replication access to `pg_hba.conf`.
+2. **Standbys (`postgres2`, `postgres3`):** Wait for `postgres1` to be healthy, run `pg_basebackup -R -C -S "${HOSTNAME}_slot"` when `$PGDATA/PG_VERSION` is absent, set `application_name=${HOSTNAME}` in `postgresql.auto.conf`, fix ownership on `/var/lib/postgresql`, and start PostgreSQL as the `postgres` user via `gosu`.
+3. **Synchronous vs. Asynchronous:** `postgres2` is configured as the synchronous standby (`sync`), while `postgres3` streams asynchronously (`async`).
+4. **Replication Slots:** Each standby uses its own physical replication slot (`postgres2_slot`, `postgres3_slot`) so the primary retains WAL segments until standbys receive them.
 
 ---
 

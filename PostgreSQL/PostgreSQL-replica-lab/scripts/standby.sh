@@ -29,6 +29,8 @@ if [ ! -s "$PGDATA/PG_VERSION" ]; then
 
     unset PGPASSWORD
 
+    sed -i "s/primary_conninfo = '/primary_conninfo = 'application_name=${HOSTNAME} /" "$PGDATA/postgresql.auto.conf"
+
     echo "Base backup completed."
 
 fi
